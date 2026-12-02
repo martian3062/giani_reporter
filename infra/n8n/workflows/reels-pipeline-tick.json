@@ -1,0 +1,105 @@
+{
+  "name": "Giani Reels - pipeline check (3x daily)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "15 9,13,19 * * *"
+            }
+          ]
+        }
+      },
+      "id": "e3869667-206e-454b-8bc2-26320b1bfe3b",
+      "name": "09:15, 13:15, 19:15 IST",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -460,
+        0
+      ],
+      "notesInFlow": true,
+      "notes": "Three checks a day keep hosting cost low. Approved reels run immediately anyway; this catches ones waiting on a budget or a restart."
+    },
+    {
+      "parameters": {},
+      "id": "f0f5e596-ba5e-4ab3-acc6-3479d6ece464",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.REELS_APP_URL + '/api/reels/tick' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Automation-Key",
+              "value": "={{ $env.AUTOMATION_API_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "ba4dee58-42e7-41c3-8791-2d774bbc45c0",
+      "name": "Advance reels",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -200,
+        80
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "notesInFlow": true,
+      "notes": "One pass: generate, post and confirm whatever is ready. Every step is safe to repeat."
+    }
+  ],
+  "connections": {
+    "09:15, 13:15, 19:15 IST": {
+      "main": [
+        [
+          {
+            "node": "Advance reels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Advance reels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "saveManualExecutions": true,
+    "saveExecutionProgress": true
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}
