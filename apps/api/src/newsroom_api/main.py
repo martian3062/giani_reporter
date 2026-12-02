@@ -25,6 +25,8 @@ from pydantic import ValidationError
 from . import delivery
 from .artifacts import ArtifactError, resolve_asset, sha256_file
 from .config import Settings
+from .reels_api import register_reels
+from .reels_config import ReelSettings
 from .database import DEMO_STORIES, Repository
 from .editorial import (
     COMPLIANCE_GATES,
@@ -207,7 +209,11 @@ def _validate_episode_story_ids(
     return stories
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None, reel_settings: ReelSettings | None = None
+) -> FastAPI:
+    # Explicit settings (tests) get default Reels settings, never the host env.
+    reels = reel_settings or (ReelSettings() if settings else ReelSettings.from_env())
     app_settings = settings or Settings.from_env()
     repository = Repository(app_settings.database_path)
 
@@ -1844,6 +1850,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             ),
         }
 
+    register_reels(api, app_settings, repository, reels)
     return api
 
 

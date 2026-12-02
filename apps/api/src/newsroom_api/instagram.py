@@ -132,11 +132,12 @@ class InstagramClient:
     # --- account ----------------------------------------------------------
 
     async def account(self) -> dict[str, Any]:
-        return await self._request(
-            "GET",
-            self._user_id,
-            params={"fields": "id,username,account_type"},
-        )
+        # account_type exists only on graph.instagram.com (Instagram Login);
+        # the Facebook-login IG User node rejects it with error #100.
+        fields = "id,username,followers_count,media_count"
+        if self._settings.instagram_login_mode == "instagram":
+            fields += ",account_type"
+        return await self._request("GET", self._user_id, params={"fields": fields})
 
     async def publishing_limit(self) -> dict[str, Any]:
         body = await self._request(
