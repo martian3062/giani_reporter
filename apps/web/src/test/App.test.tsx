@@ -1,16 +1,26 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import App from "../App";
 import { DeskProvider } from "../DeskContext";
 
+/** A query client that already knows the user is signed in (skips the login gate). */
+const signedInClient = () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client.setQueryData(["me"], { email: "tester@example.com", accounts_configured: true });
+  return client;
+};
+
 const renderRoute = (route: string) =>
   render(
+    <QueryClientProvider client={signedInClient()}>
     <MemoryRouter initialEntries={[route]}>
       <DeskProvider>
         <App />
       </DeskProvider>
-    </MemoryRouter>,
+    </MemoryRouter>
+    </QueryClientProvider>,
   );
 
 describe("Signal Desk smoke routes", () => {
@@ -25,7 +35,8 @@ describe("Signal Desk smoke routes", () => {
     expect(
       screen.getByRole("img", { name: /mira, the giani ai news anchor/i }),
     ).toHaveAttribute("src", "/anchor/mira-anchor-vertical.png");
-    expect(screen.getByText(/3\/3 locked/i)).toBeInTheDocument();
+    // The rundown count now lives on the Research tab of the horizontal nav.
+    expect(screen.getByRole("link", { name: /research\s*3/i })).toBeInTheDocument();
   });
 
   it("keeps the daily rundown capped at exactly three stories", async () => {

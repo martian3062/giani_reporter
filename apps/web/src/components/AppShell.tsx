@@ -1,22 +1,33 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Archive,
   AudioLines,
+  BarChart3,
   CircleGauge,
+  Clapperboard,
   FlaskConical,
   Instagram,
+  LogOut,
   Menu,
-  Plus,
   Radio,
   Settings,
+  Split,
   X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { authApi } from "../auth";
 import { useDesk } from "../DeskContext";
+import { ShaderBackground } from "./ShaderBackground";
 import { StatusChip } from "./StatusChip";
+import { ThemeToggle } from "./ThemeToggle";
 import { Toasts } from "./Toasts";
 
 const navItems = [
+  { to: "/reels", label: "Reels", icon: Clapperboard },
+  { to: "/instagram", label: "IG Dashboard", icon: Instagram },
+  { to: "/experiments", label: "A/B Tests", icon: Split },
+  { to: "/analytics", label: "Analytics", icon: BarChart3 },
   { to: "/", label: "Overview", icon: CircleGauge, end: true },
   { to: "/research", label: "Research", icon: FlaskConical },
   { to: "/studio", label: "Studio", icon: AudioLines },
@@ -32,153 +43,71 @@ export function AppShell() {
   const [now, setNow] = useState(new Date());
   const location = useLocation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const me = useQuery({ queryKey: ["me"], queryFn: authApi.me, retry: false, staleTime: 60_000 });
 
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [location.pathname]);
-
+  useEffect(() => setMenuOpen(false), [location.pathname]);
   useEffect(() => {
     const interval = window.setInterval(() => setNow(new Date()), 30_000);
     return () => window.clearInterval(interval);
   }, []);
 
-  const dateLabel = now.toLocaleDateString("en-IN", {
-    weekday: "short",
-    day: "2-digit",
-    month: "short",
-  });
-  const timeLabel = now.toLocaleTimeString("en-IN", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
+  const signOut = async () => {
+    await authApi.logout().catch(() => undefined);
+    queryClient.clear();
+    navigate("/login", { replace: true });
+  };
+
+  const timeLabel = now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false });
+  const email = me.data?.email && me.data.email !== "local" ? me.data.email : "";
 
   return (
-    <div className="app-shell">
-      <a className="skip-link" href="#main-content">
-        Skip to content
-      </a>
+    <div className="shell">
+      <ShaderBackground />
+      <a className="skip-link" href="#main-content">Skip to content</a>
 
-      <aside className={`sidebar ${menuOpen ? "sidebar-open" : ""}`}>
-        <div className="brand-block">
-          <div className="brand-mark" aria-hidden="true">
-            G
-          </div>
-          <div>
-            <span className="brand-name">GIANI</span>
-            <span className="brand-subtitle">Signal Desk</span>
-          </div>
-          <button
-            type="button"
-            className="icon-button sidebar-close"
-            aria-label="Close navigation"
-            onClick={() => setMenuOpen(false)}
-          >
-            <X size={20} />
+      <header className="hnav glass">
+        <NavLink to="/reels" className="hnav-brand" aria-label="Giani Signal Desk home">
+          <span className="clay-orb clay-orb-sm">G</span>
+          <span>
+            <b>GIANI</b>
+            <small>Signal Desk</small>
+          </span>
+        </NavLink>
+
+        <nav className={`hnav-links ${menuOpen ? "is-open" : ""}`} aria-label="Primary">
+          {navItems.map(({ to, label, icon: Icon, end }) => (
+            <NavLink key={to} to={to} end={end} className={({ isActive }) => (isActive ? "hnav-link active" : "hnav-link")}>
+              <Icon size={16} strokeWidth={1.9} aria-hidden="true" />
+              <span>{label}</span>
+              {label === "Research" && overview.selected_count > 0 ? <span className="nav-count">{overview.selected_count}</span> : null}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="hnav-right">
+          <StatusChip status={mode} />
+          <span className="hnav-clock"><b>{timeLabel}</b> IST</span>
+          {email ? (
+            <span className="hnav-user" title={email}>
+              <span className="hnav-avatar">{email[0].toUpperCase()}</span>
+              <span className="hnav-email">{email}</span>
+            </span>
+          ) : null}
+          <ThemeToggle />
+          <button type="button" className="clay-icon-btn" onClick={signOut} aria-label="Sign out" title="Sign out">
+            <LogOut size={16} />
+          </button>
+          <button type="button" className="clay-icon-btn hnav-burger" aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)}>
+            {menuOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
         </div>
+      </header>
 
-        <div className="edition-block">
-          <span>Daily edition</span>
-          <strong>{dateLabel}</strong>
-          <small>Anchor / Mira</small>
-        </div>
-
-        <nav className="primary-nav" aria-label="Primary">
-          {navItems.map(({ to, label, icon: Icon, end }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}
-            >
-              <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
-              <span>{label}</span>
-              {label === "Research" && overview.selected_count > 0 ? (
-                <span className="nav-count">{overview.selected_count}</span>
-              ) : null}
-            </NavLink>
-          ))}
-        </nav>
-
-        <div className="sidebar-footer">
-          <div className="signal-meter" aria-label="Daily workflow completion">
-            <div>
-              <span>Today’s rundown</span>
-              <strong>{overview.selected_count}/3 locked</strong>
-            </div>
-            <div className="mini-bars" aria-hidden="true">
-              {[0, 1, 2].map((index) => (
-                <span
-                  key={index}
-                  className={index < overview.selected_count ? "filled" : ""}
-                />
-              ))}
-            </div>
-          </div>
-          <p>Human judgment stays on the desk.</p>
-        </div>
-      </aside>
-
-      {menuOpen ? (
-        <button
-          className="sidebar-scrim"
-          type="button"
-          aria-label="Close navigation"
-          onClick={() => setMenuOpen(false)}
-        />
-      ) : null}
-
-      <div className="workspace">
-        <header className="topbar">
-          <div className="topbar-left">
-            <button
-              type="button"
-              className="icon-button mobile-menu"
-              aria-label="Open navigation"
-              aria-expanded={menuOpen}
-              onClick={() => setMenuOpen(true)}
-            >
-              <Menu size={21} />
-            </button>
-            <div className="mobile-wordmark">GIANI / SIGNAL DESK</div>
-            <StatusChip status={mode} />
-          </div>
-          <div className="topbar-right">
-            <span className="desk-clock">
-              <b>{timeLabel}</b> IST
-            </span>
-            <button
-              className="button button-primary button-compact"
-              type="button"
-              onClick={() => navigate("/studio")}
-            >
-              <Plus size={16} />
-              New bulletin
-            </button>
-          </div>
-        </header>
-
-        <main id="main-content" className="main-content" tabIndex={-1}>
-          <Outlet />
-        </main>
-
-        <nav className="mobile-nav" aria-label="Mobile primary">
-          {navItems.map(({ to, label, icon: Icon, end }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              className={({ isActive }) =>
-                isActive ? "mobile-nav-link active" : "mobile-nav-link"
-              }
-            >
-              <Icon size={18} aria-hidden="true" />
-              <span>{label}</span>
-            </NavLink>
-          ))}
-        </nav>
-      </div>
+      <main id="main-content" className="shell-main" tabIndex={-1}>
+        <Outlet />
+      </main>
       <Toasts />
     </div>
   );
