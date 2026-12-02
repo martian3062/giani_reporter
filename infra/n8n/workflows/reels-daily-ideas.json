@@ -1,0 +1,194 @@
+{
+  "name": "Giani Reels - daily trend ideas (08:30)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 8 * * *"
+            }
+          ]
+        }
+      },
+      "id": "660c97cf-4223-4d44-b64e-ad9dd7739f1f",
+      "name": "08:30 Asia Kolkata",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -700,
+        0
+      ],
+      "notesInFlow": true,
+      "notes": "Daily. Wakes the app, refreshes news, asks Muse for reel ideas from today's trends."
+    },
+    {
+      "parameters": {},
+      "id": "184d1e80-44fb-468c-9ae5-ba9cec4797b4",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -700,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.REELS_APP_URL + '/api/research/refresh' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Automation-Key",
+              "value": "={{ $env.AUTOMATION_API_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 120000
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"live\": true } }}"
+      },
+      "id": "9fd9fdc8-71b3-4fb0-9910-208a238a79bf",
+      "name": "Refresh news signals",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -440,
+        80
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "notesInFlow": true,
+      "notes": "Updates the newsroom stories used as one trend signal. Failure here is not fatal.",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.REELS_APP_URL + '/api/reels/suggest' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Automation-Key",
+              "value": "={{ $env.AUTOMATION_API_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "id": "6d3731c7-3f7a-4d5c-a2f9-d6ea5f466011",
+      "name": "Suggest reels from trends",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -180,
+        80
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "notesInFlow": true,
+      "notes": "Muse reads Google Trends + news + past results and queues ideas for a yes on the dashboard."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.REELS_APP_URL + '/api/reels/tick' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Automation-Key",
+              "value": "={{ $env.AUTOMATION_API_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "01c9a981-986b-499a-95f0-e9079d31e92c",
+      "name": "Advance approved reels",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        80,
+        80
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "notesInFlow": true,
+      "notes": "Moves any approved reels forward (e.g. ones that waited for today's credit budget)."
+    }
+  ],
+  "connections": {
+    "08:30 Asia Kolkata": {
+      "main": [
+        [
+          {
+            "node": "Refresh news signals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Refresh news signals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Refresh news signals": {
+      "main": [
+        [
+          {
+            "node": "Suggest reels from trends",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Suggest reels from trends": {
+      "main": [
+        [
+          {
+            "node": "Advance approved reels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "saveManualExecutions": true,
+    "saveExecutionProgress": true
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}
