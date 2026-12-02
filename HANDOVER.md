@@ -40,7 +40,7 @@ n8n schedules ──► app (FastAPI + React dashboard) ──► Muse (ideas, c
 | Login | Email + password, **3 authorised accounts**. Sessions last 7 days. 5 wrong attempts lock sign-in for 15 minutes (counter resets on restart). |
 | Instagram publishing | **Off** (`INSTAGRAM_PUBLISH_ENABLED=false`). One manual test reel was posted with `scripts/instagram_test_post.py`. |
 | Higgsfield | Connected on a local machine only. **Daily cap is 0** (trial lock), monthly cap 20 credits. After deploying, press **Connect Higgsfield** on the live Reels page. |
-| n8n | Running, but its data was wiped once by a misconfiguration (fixed, see Gotchas). It has **no owner account and no workflows yet**. Create the owner account, make an API key, put it in `env/.env`, run `python scripts/n8n_import_workflows.py`, run each workflow once, then switch it Active. |
+| n8n | Running. Its data was wiped once by a misconfiguration (fixed, see Gotchas). Since then the **owner account exists** (the eraya address; its password is in the git-ignored `env/dashboard-passwords.txt`), an API key is in `env/.env`, and the **three workflows are imported but still inactive**. Open each one, run it once with **Execute workflow**, then switch it **Active**. |
 | Meta token | A User token with `instagram_manage_insights`. **Expires 2027-01-31.** Renew it, or switch to a System User token with that permission (never expires). |
 | Per-reel `follows` / `profile_visits` | Not offered by Meta for this account; shown as "—". |
 
@@ -134,7 +134,9 @@ clip (about 4 reels a day on 20 credits).
 
 ## Next steps
 
-1. Create the n8n owner account, make an API key, import and activate the three workflows.
+1. In n8n, run each of the three imported workflows once, then switch them Active. If n8n is ever
+   wiped again: create the owner, make an API key, put it in `env/.env`, run
+   `python scripts/n8n_import_workflows.py`.
 2. Press **Connect Higgsfield** on the live Reels page; raise `HIGGSFIELD_DAILY_CREDIT_LIMIT` when the
    trial ends, then `python scripts/railway_sync_env.py --deploy`.
 3. Approve one reel and watch it stop at "Video ready". If it looks right, set
